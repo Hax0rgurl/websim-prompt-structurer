@@ -1,4 +1,6 @@
 /* ...existing code... */
+/* @tweakable include the <persistence> scaffold by default */
+const DEFAULT_INCLUDE_PERSISTENCE = true;
 /* @tweakable predefined constraint options shown in the dropdown */
 const CONSTRAINT_OPTIONS = ["Follow safety policies", "No PII or secrets", "Max 2 tool calls before acting", "Latency under 5s", "No external network calls", "Be deterministic when possible"];
 /* @tweakable predefined Do/Don’t items (each option is one bullet) */
@@ -126,9 +128,10 @@ function buildSystemPrompt(s) {
   if (s.include.persistence) {
     blocks.push(
 `<persistence>
-- Keep going until the user's query is completely resolved.
-- Do not hand back on uncertainty; research or deduce and continue.
-- Avoid asking for confirmation mid-flow; document assumptions after finishing.
+- You are an agent - please keep going until the user's query is completely resolved, before ending your turn and yielding back to the user.
+- Only terminate your turn when you are sure that the problem is solved.
+- Never stop or hand back to the user when you encounter uncertainty — research or deduce the most reasonable approach and continue.
+- Do not ask the human to confirm or clarify assumptions, as you can always adjust later — decide what the most reasonable assumption is, proceed with it, and document it for the user's reference after you finish acting
 </persistence>`
     );
   }
@@ -287,7 +290,7 @@ function applyState(s) {
 
   const inc = s.include || {};
   els.includePreamble.checked = inc.preamble ?? true;
-  els.includePersistence.checked = inc.persistence ?? true;
+  els.includePersistence.checked = inc.persistence ?? DEFAULT_INCLUDE_PERSISTENCE;
   els.includeContextBudget.checked = inc.contextBudget ?? false;
   els.includePlanning.checked = inc.planning ?? true;
   els.includeInstructionHierarchy.checked = inc.instructionHierarchy ?? true;
@@ -342,7 +345,7 @@ function resetAll() {
     verbosity: defaults.verbosity,
     include: {
       preamble: true,
-      persistence: true,
+      persistence: DEFAULT_INCLUDE_PERSISTENCE,
       contextBudget: false,
       planning: true,
       instructionHierarchy: true,
@@ -435,7 +438,7 @@ window.addEventListener("DOMContentLoaded", () => {
   if (!new URL(window.location.href).searchParams.get("s")) {
     applyState({
       agentic: "High", reasoning: "High", verbosity: "High",
-      include: { preamble:true, persistence:true, planning:true, instructionHierarchy:true, selfReflection:true, contextBudget:false, markdown:false, minimal:false, metaprompt:false }
+      include: { preamble:true, persistence:DEFAULT_INCLUDE_PERSISTENCE, planning:true, instructionHierarchy:true, selfReflection:true, contextBudget:false, markdown:false, minimal:false, metaprompt:false }
     });
   }
   render();
