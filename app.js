@@ -1,6 +1,12 @@
 /* ...existing code... */
 /* @tweakable include the <persistence> scaffold by default */
 const DEFAULT_INCLUDE_PERSISTENCE = true;
+/* @tweakable include the <context_gathering> scaffold by default */
+const DEFAULT_INCLUDE_CONTEXT_BUDGET = true;
+/* @tweakable include the <markdown_policy> scaffold by default */
+const DEFAULT_INCLUDE_MARKDOWN_POLICY = true;
+/* @tweakable include the <metaprompt> scaffold by default */
+const DEFAULT_INCLUDE_METAPROMPT = true;
 /* @tweakable predefined constraint options shown in the dropdown */
 const CONSTRAINT_OPTIONS = ["Follow safety policies", "No PII or secrets", "Max 2 tool calls before acting", "Latency under 5s", "No external network calls", "Be deterministic when possible"];
 /* @tweakable predefined Do/Don’t items (each option is one bullet) */
@@ -299,12 +305,12 @@ function applyState(s) {
   const inc = s.include || {};
   els.includePreamble.checked = inc.preamble ?? true;
   els.includePersistence.checked = inc.persistence ?? DEFAULT_INCLUDE_PERSISTENCE;
-  els.includeContextBudget.checked = inc.contextBudget ?? false;
+  els.includeContextBudget.checked = inc.contextBudget ?? DEFAULT_INCLUDE_CONTEXT_BUDGET;
   els.includePlanning.checked = inc.planning ?? true;
   els.includeInstructionHierarchy.checked = inc.instructionHierarchy ?? true;
-  els.includeMarkdownPolicy.checked = inc.markdown ?? false;
+  els.includeMarkdownPolicy.checked = inc.markdown ?? DEFAULT_INCLUDE_MARKDOWN_POLICY;
   els.includeMinimalReasoning.checked = inc.minimal ?? false;
-  els.includeMetaprompt.checked = inc.metaprompt ?? false;
+  els.includeMetaprompt.checked = inc.metaprompt ?? DEFAULT_INCLUDE_METAPROMPT;
   els.includeSelfReflection.checked = inc.selfReflection ?? true;
 
   const selected = (s.tools || "").split(",").map(t=>t.trim()).filter(Boolean);
@@ -357,10 +363,10 @@ function resetAll() {
       contextBudget: false,
       planning: true,
       instructionHierarchy: true,
+      selfReflection: true,
       markdown: false,
       minimal: false,
       metaprompt: false,
-      selfReflection: true,
     },
     tools: "",
     constraints: "",
@@ -446,7 +452,7 @@ window.addEventListener("DOMContentLoaded", () => {
   if (!new URL(window.location.href).searchParams.get("s")) {
     applyState({
       agentic: "High", reasoning: "High", verbosity: "High",
-      include: { preamble:true, persistence:DEFAULT_INCLUDE_PERSISTENCE, planning:true, instructionHierarchy:true, selfReflection:true, contextBudget:false, markdown:false, minimal:false, metaprompt:false },
+      include: { preamble:true, persistence:DEFAULT_INCLUDE_PERSISTENCE, planning:true, instructionHierarchy:true, selfReflection:true, contextBudget:DEFAULT_INCLUDE_CONTEXT_BUDGET, markdown:DEFAULT_INCLUDE_MARKDOWN_POLICY, minimal:false, metaprompt:DEFAULT_INCLUDE_METAPROMPT },
       custom: DEFAULT_CUSTOM_SECTIONS.join("\n")
     });
   }
