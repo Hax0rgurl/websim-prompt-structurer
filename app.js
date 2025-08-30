@@ -46,7 +46,7 @@ const goButtonLabel = "Go";
 /* @tweakable auto-switch to Response tab when model returns */
 const autoSwitchToResponse = true;
 /* @tweakable what Go/RN does: "template" to just refresh template, "model" to call LLM */
-const RUN_MODE = "template";
+const RUN_MODE = "model";
 /* @tweakable which tab to show after Go/RN when RUN_MODE is "template" */
 const postRunTab = "system";
 /* @tweakable label of the RN button */
@@ -60,6 +60,15 @@ const THEME_PINK = "#ff3bf0";
 const THEME_BG = "#0a0c12";
 /* @tweakable panel base color */
 const THEME_PANEL = "#0f1424";
+
+/* @tweakable force the model to return a single composed prompt matching the template */
+const FORCE_TEMPLATE_OUTPUT = true;
+/* @tweakable additional output contract to enforce format of the remade prompt */
+const OUTPUT_CONTRACT_TEXT = `Respond with a single composed prompt ready to paste into a System+User template.
+Requirements:
+- Start with the final System blocks you choose (use the same XML-style tags as shown).
+- Then include a "User" section that distills the goal clearly.
+- No explanations, no extra commentary, no markdown fences.`;
 
 function applyTheme() {
   const r = document.documentElement.style;
@@ -269,6 +278,13 @@ ${s.stop}
 agentic=${s.agentic.toLowerCase()} reasoning=${s.reasoning.toLowerCase()} verbosity=${s.verbosity.toLowerCase()}
 </meta>`
   );
+
+  if (FORCE_TEMPLATE_OUTPUT) {
+    blocks.push(
+`<output_contract>
+${OUTPUT_CONTRACT_TEXT}
+</output_contract>`);
+  }
 
   return blocks.join("\n\n");
 }
