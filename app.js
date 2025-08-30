@@ -10,6 +10,14 @@ const STOP_CONDITION_OPTIONS = ["When all subtasks are complete", "On unrecovera
 /* @tweakable predefined custom section templates */
 const CUSTOM_SECTION_OPTIONS = ["<evaluation_criteria>Quality, Fidelity, Efficiency</evaluation_criteria>", "<style_guide>Use clear, direct language.</style_guide>", "<safety>Redact sensitive data.</safety>", "<testing>Provide minimal repro and tests.</testing>"];
 
+/* @tweakable default selected custom sections inserted into the prompt */
+const DEFAULT_CUSTOM_SECTIONS = [
+  "<evaluation_criteria>Quality, Fidelity, Efficiency</evaluation_criteria>",
+  "<style_guide>Use clear, direct language.</style_guide>",
+  "<safety>Redact sensitive data.</safety>",
+  "<testing>Provide minimal repro and tests.</testing>"
+];
+
 /* @tweakable list of available tool options for the dropdown */
 const TOOL_OPTIONS = ["search", "browse", "code_edit", "run_tests"];
 
@@ -358,7 +366,7 @@ function resetAll() {
     constraints: "",
     dosDonts: "",
     stop: "",
-    custom: "",
+    custom: DEFAULT_CUSTOM_SECTIONS.join("\n"),
   });
   render();
 }
@@ -438,7 +446,8 @@ window.addEventListener("DOMContentLoaded", () => {
   if (!new URL(window.location.href).searchParams.get("s")) {
     applyState({
       agentic: "High", reasoning: "High", verbosity: "High",
-      include: { preamble:true, persistence:DEFAULT_INCLUDE_PERSISTENCE, planning:true, instructionHierarchy:true, selfReflection:true, contextBudget:false, markdown:false, minimal:false, metaprompt:false }
+      include: { preamble:true, persistence:DEFAULT_INCLUDE_PERSISTENCE, planning:true, instructionHierarchy:true, selfReflection:true, contextBudget:false, markdown:false, minimal:false, metaprompt:false },
+      custom: DEFAULT_CUSTOM_SECTIONS.join("\n")
     });
   }
   render();
