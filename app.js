@@ -37,7 +37,10 @@ const useBase64 = false;
 const goButtonLabel = "Go";
 /* @tweakable auto-switch to Response tab when model returns */
 const autoSwitchToResponse = true;
-
+/* @tweakable what Go/RN does: "template" to just refresh template, "model" to call LLM */
+const RUN_MODE = "template";
+/* @tweakable which tab to show after Go/RN when RUN_MODE is "template" */
+const postRunTab = "system";
 /* @tweakable label of the RN button */
 const rnButtonLabel = "RN";
 
@@ -399,7 +402,15 @@ async function runWithModel() {
   const s = state();
   try {
     els.goBtn.disabled = true; els.goBtn.textContent = goButtonLabel + "…";
-    els.runStatus.textContent = "Running…";
+    els.runStatus.textContent = RUN_MODE === "template" ? "Refreshing…" : "Running…";
+    if (RUN_MODE === "template") { 
+      modelResponse = ""; 
+      currentTab = postRunTab; 
+      render(); 
+      els.runStatus.textContent = "Template refreshed"; 
+      setTimeout(()=>{ els.runStatus.textContent=""; }, 900); 
+      return; 
+    }
     const messages = [
       { role: "system", content: buildSystemPrompt(s) },
       { role: "user", content: buildUserPrompt(s) }
