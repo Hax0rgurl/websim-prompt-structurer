@@ -38,11 +38,11 @@ const goButtonLabel = "Refresh template";
 /* @tweakable auto-switch to Response tab (ignored in template mode) */
 const autoSwitchToResponse = false;
 /* @tweakable run mode: "template" to ensure no model calls */
-const RUN_MODE = "template";
+const RUN_MODE = "model";
 /* @tweakable which tab to show after refresh */
-const postRunTab = "system";
+const postRunTab = "edited";
 /* @tweakable RN button label in template-only mode */
-const rnButtonLabel = "Refresh (RN)";
+const rnButtonLabel = "Edit (RN)";
 
 /* @tweakable primary neon accent color */
 const THEME_ACCENT = "#00ffd5";
@@ -96,6 +96,7 @@ const els = {
 const tabs = document.querySelectorAll(".tab");
 let currentTab = "system";
 let modelResponse = ""; // holds last model output
+let editedPrompt = ""; // holds last edited/expanded user prompt
 
 function state() {
   return {
@@ -277,7 +278,9 @@ function render() {
   els.metaReasoning.textContent = `Reasoning: ${s.reasoning}`;
   els.metaVerbosity.textContent = `Verbosity: ${s.verbosity}`;
 
-  const content = currentTab === "system" ? buildSystemPrompt(s) : currentTab === "user" ? buildUserPrompt(s) : (modelResponse || "No response yet.");
+  const content = currentTab === "system" ? buildSystemPrompt(s)
+    : currentTab === "user" ? buildUserPrompt(s)
+    : editedPrompt || "Run Edit to generate a clarified prompt.";
   els.output.textContent = content;
   updateUrl(s);
 }
@@ -401,34 +404,35 @@ function populateSelect(el, options) {
 async function runWithModel() {
   const s = state();
   try {
-    els.goBtn.disabled = true; els.goBtn.textContent = goButtonLabel + "…";
-    els.runStatus.textContent = RUN_MODE === "template" ? "Refreshing…" : "Running…";
-    if (RUN_MODE === "template") { 
-      modelResponse = ""; 
-      currentTab = postRunTab; 
-      render(); 
-      els.runStatus.textContent = "Template refreshed"; 
-      setTimeout(()=>{ els.runStatus.textContent=""; }, 900); 
-      return; 
-    }
-    const messages = [
-      { role: "system", content: buildSystemPrompt(s) },
-      { role: "user", content: buildUserPrompt(s) }
-    ];
-    const completion = await websim.chat.completions.create({ messages });
-    modelResponse = completion.content || "";
-    if (autoSwitchToResponse) {
-      document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
-      document.querySelector('.tab[data-tab="response"]').classList.add("active");
-      currentTab = "response";
-    }
+    els.goBtn.disabled = true; els.rnBtn.disabled = true;
+    els.goBtn.textContent = goButtonLabel + "…"; els.runStatus.textContent = "Editing…";
+    const sys = `You are a meta-prompt editor.
+- Correct grammar and ambiguity without changing intent.
+- Expand terse requests into clear, actionable instructions for an LLM.
+- Keep it direct, remove fluff, preserve user constraints if any.
+- Tone: ${REWRITE_TONE}. Expansion: ${REWRITE_EXPANSION}.
+Return only the improved prompt text.`;
+    const usr = [
+      "ORIGINAL USER GOAL:",
+      s.goal || "(empty)",
+      s.constraints ? "\nCONSTRAINTS:\n" + s.constraints : "",
+      s.dosDonts ? "\nDOS_DONTS:\n" + s.dosDonts : "",
+      s.stop ? "\nSTOP_CONDITIONS:\n" + s.stop : "",
+    ].join("");
+    const completion = await websim.chat.completions.create({
+      messages: [{ role: "system", content: sys }, { role: "user", content: usr }]
+    });
+    editedPrompt = completion.content || "";
+    document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
+    document.querySelector(`.tab[data-tab="${postRunTab}"]`)?.classList.add("active");
+    currentTab = postRunTab;
     render();
   } catch (e) {
-    modelResponse = "Error: " + (e?.message || "failed to reach model");
+    editedPrompt = "Edit error: " + (e?.message || "unknown");
     render();
   } finally {
-    els.goBtn.disabled = false; els.goBtn.textContent = goButtonLabel;
-    els.runStatus.textContent = "";
+    els.goBtn.disabled = false; els.rnBtn.disabled = false;
+    els.goBtn.textContent = goButtonLabel; els.runStatus.textContent = "";
   }
 }
 
@@ -473,6 +477,13 @@ window.addEventListener("DOMContentLoaded", () => {
     });
   }
   els.rnBtn.textContent = rnButtonLabel;
-  els.runStatus.textContent = "Template-only mode";
+  document.querySelector('.tab[data-tab="edited"]')!.textContent = EDITED_TAB_LABEL;
   render();
 });
+
+(function attachAutoEdit(){
+  if (!AUTO_EDIT_ON_INPUT) return;
+  let t; els.goal.addEventListener("input", () => {
+    clearTimeout(t); t = setTimeout(runWithModel, 600);
+  });
+})();
