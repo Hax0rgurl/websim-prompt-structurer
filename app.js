@@ -1,6 +1,16 @@
 /* ...existing code... */
 /* @tweakable list of available tool options for the dropdown */
 const TOOL_OPTIONS = ["search", "browse", "code_edit", "run_tests"];
+/* @tweakable predefined constraint options */
+const CONSTRAINT_OPTIONS = ["No PII", "Stay within 2 tool calls", "Max latency 10s", "Cite sources", "No code execution"];
+/* @tweakable predefined stop condition options */
+const STOP_OPTIONS = ["Answer complete", "Budget reached", "Tool limit reached", "On explicit user OK", "When uncertainty remains low"];
+/* @tweakable predefined 'Do' options */
+const DO_OPTIONS = ["Use step-by-step plan", "Explain assumptions", "Validate outputs", "Prefer precision over recall"];
+/* @tweakable predefined 'Don't' options */
+const DONT_OPTIONS = ["Don't ask for confirmation mid-flow", "Don't fabricate data", "Don't change requirements", "Don't over-search"];
+/* @tweakable predefined custom section snippets */
+const CUSTOM_SECTION_OPTIONS = ["<evaluation>Define how success is measured.</evaluation>", "<success_criteria>List crisp, testable outcomes.</success_criteria>", "<output_contract>Specify format and fields.</output_contract>", "<markdown_policy>Use semantic markdown only.</markdown_policy>"];
 
 /* @tweakable default meta levels shown in the header */
 const defaults = { agentic: "High", reasoning: "High", verbosity: "High" };
@@ -45,10 +55,11 @@ const els = {
   includeMetaprompt: document.getElementById("includeMetaprompt"),
   includeSelfReflection: document.getElementById("includeSelfReflection"),
   tools: document.getElementById("tools"),
-  constraints: document.getElementById("constraints"),
-  dosDonts: document.getElementById("dosDonts"),
-  stop: document.getElementById("stop"),
-  customSections: document.getElementById("customSections"),
+  constraintsSelect: document.getElementById("constraintsSelect"),
+  dosSelect: document.getElementById("dosSelect"),
+  dontsSelect: document.getElementById("dontsSelect"),
+  stopSelect: document.getElementById("stopSelect"),
+  customSelect: document.getElementById("customSelect"),
   copyBtn: document.getElementById("copyBtn"),
   downloadBtn: document.getElementById("downloadBtn"),
   shareLinkBtn: document.getElementById("shareLinkBtn"),
@@ -83,10 +94,13 @@ function state() {
       selfReflection: els.includeSelfReflection.checked,
     },
     tools: Array.from(els.tools.selectedOptions).map(o=>o.value).join(", "),
-    constraints: els.constraints.value.trim(),
-    dosDonts: els.dosDonts.value.trim(),
-    stop: els.stop.value.trim(),
-    custom: els.customSections.value.trim(),
+    constraints: Array.from(els.constraintsSelect.selectedOptions).map(o=>o.value).join("\n"),
+    dosDonts: [
+      ...Array.from(els.dosSelect.selectedOptions).map(o=>`- Do: ${o.value}`),
+      ...Array.from(els.dontsSelect.selectedOptions).map(o=>`- Don't: ${o.value}`)
+    ].join("\n"),
+    stop: Array.from(els.stopSelect.selectedOptions).map(o=>o.value).join("\n"),
+    custom: Array.from(els.customSelect.selectedOptions).map(o=>o.value).join("\n"),
   };
 }
 
@@ -289,10 +303,20 @@ function applyState(s) {
 
   const selected = (s.tools || "").split(",").map(t=>t.trim()).filter(Boolean);
   Array.from(els.tools.options).forEach(opt => { opt.selected = selected.includes(opt.value); });
-  els.constraints.value = s.constraints || "";
-  els.dosDonts.value = s.dosDonts || "";
-  els.stop.value = s.stop || "";
-  els.customSections.value = s.custom || "";
+  (s.constraints || "").split("\n").forEach(v=>{
+    Array.from(els.constraintsSelect.options).forEach(o=>{ if(o.value===v) o.selected=true; });
+  });
+  (s.dosDonts || "").split("\n").forEach(v=>{
+    const mDo = v.match(/^- Do:\s*(.+)$/i); const mDont = v.match(/^- Don[’']?t:\s*(.+)$/i);
+    if (mDo) Array.from(els.dosSelect.options).forEach(o=>{ if(o.value===mDo[1]) o.selected=true; });
+    if (mDont) Array.from(els.dontsSelect.options).forEach(o=>{ if(o.value===mDont[1]) o.selected=true; });
+  });
+  (s.stop || "").split("\n").forEach(v=>{
+    Array.from(els.stopSelect.options).forEach(o=>{ if(o.value===v) o.selected=true; });
+  });
+  (s.custom || "").split("\n").forEach(v=>{
+    Array.from(els.customSelect.options).forEach(o=>{ if(o.value===v) o.selected=true; });
+  });
 }
 
 function copyToClipboard() {
@@ -349,6 +373,15 @@ function resetAll() {
   render();
 }
 
+function populateSelect(selectEl, options) {
+  selectEl.innerHTML = "";
+  options.forEach(v => {
+    const o = document.createElement("option");
+    o.value = v; o.textContent = v;
+    selectEl.appendChild(o);
+  });
+}
+
 function populateTools() {
   els.tools.innerHTML = "";
   TOOL_OPTIONS.forEach(v => {
@@ -356,32 +389,11 @@ function populateTools() {
     o.value = v; o.textContent = v;
     els.tools.appendChild(o);
   });
-}
-
-async function runWithModel() {
-  const s = state();
-  try {
-    els.goBtn.disabled = true; els.goBtn.textContent = goButtonLabel + "…";
-    els.runStatus.textContent = "Running…";
-    const messages = [
-      { role: "system", content: buildSystemPrompt(s) },
-      { role: "user", content: buildUserPrompt(s) }
-    ];
-    const completion = await websim.chat.completions.create({ messages });
-    modelResponse = completion.content || "";
-    if (autoSwitchToResponse) {
-      document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
-      document.querySelector('.tab[data-tab="response"]').classList.add("active");
-      currentTab = "response";
-    }
-    render();
-  } catch (e) {
-    modelResponse = "Error: " + (e?.message || "failed to reach model");
-    render();
-  } finally {
-    els.goBtn.disabled = false; els.goBtn.textContent = goButtonLabel;
-    els.runStatus.textContent = "";
-  }
+  populateSelect(els.constraintsSelect, CONSTRAINT_OPTIONS);
+  populateSelect(els.stopSelect, STOP_OPTIONS);
+  populateSelect(els.dosSelect, DO_OPTIONS);
+  populateSelect(els.dontsSelect, DONT_OPTIONS);
+  populateSelect(els.customSelect, CUSTOM_SECTION_OPTIONS);
 }
 
 [
@@ -389,7 +401,7 @@ async function runWithModel() {
   els.includePreamble, els.includePersistence, els.includeContextBudget, els.includePlanning,
   els.includeInstructionHierarchy, els.includeMarkdownPolicy, els.includeMinimalReasoning,
   els.includeMetaprompt, els.includeSelfReflection,
-  els.tools, els.constraints, els.dosDonts, els.stop, els.customSections
+  els.tools, els.constraintsSelect, els.dosSelect, els.dontsSelect, els.stopSelect, els.customSelect
 ].forEach(el => el.addEventListener("input", render));
 
 tabs.forEach(tab => {

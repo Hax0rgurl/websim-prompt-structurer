@@ -83,23 +83,30 @@
 
       <div class="group grid-2">
         <div>
-          <label for="constraints">Constraints</label>
-          <textarea id="constraints" rows="4" placeholder="Hard limits, budgets, safety rules…"></textarea>
+          <label for="constraintsSelect">Constraints</label>
+          <select id="constraintsSelect" multiple size="6"></select>
         </div>
         <div>
-          <label for="dosDonts">Dos and Don'ts</label>
-          <textarea id="dosDonts" rows="4" placeholder="- Do: …&#10;- Don’t: …"></textarea>
+          <label>Dos and Don'ts</label>
+          <div class="group" style="margin-bottom:8px;">
+            <label for="dosSelect" style="font-weight:500; color:#cdd5ff; margin-bottom:6px;">Dos</label>
+            <select id="dosSelect" multiple size="4"></select>
+          </div>
+          <div class="group" style="margin-bottom:0;">
+            <label for="dontsSelect" style="font-weight:500; color:#cdd5ff; margin-bottom:6px;">Don'ts</label>
+            <select id="dontsSelect" multiple size="4"></select>
+          </div>
         </div>
       </div>
 
       <div class="group">
-        <label for="stop">Stop conditions</label>
-        <input id="stop" type="text" placeholder="When to end the turn…" />
+        <label for="stopSelect">Stop conditions</label>
+        <select id="stopSelect" multiple size="5"></select>
       </div>
 
       <div class="group">
-        <label for="customSections">Custom sections (optional)</label>
-        <textarea id="customSections" rows="3" placeholder="<custom_spec>..."></textarea>
+        <label for="customSelect">Custom sections (optional)</label>
+        <select id="customSelect" multiple size="4"></select>
       </div>
 
       <div class="group row">
