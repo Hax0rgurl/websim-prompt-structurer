@@ -1,6 +1,6 @@
 /* ...existing code... */
 /* @tweakable default meta levels shown in the header */
-const defaults = { agentic: "Medium", reasoning: "Medium", verbosity: "Medium" };
+const defaults = { agentic: "High", reasoning: "High", verbosity: "High" };
 
 /* @tweakable share link compression toggle (plain URIComponent vs base64) */
 const useBase64 = false;
@@ -9,6 +9,23 @@ const useBase64 = false;
 const goButtonLabel = "Go";
 /* @tweakable auto-switch to Response tab when model returns */
 const autoSwitchToResponse = true;
+
+/* @tweakable primary neon accent color */
+const THEME_ACCENT = "#00ffd5";
+/* @tweakable secondary neon accent color */
+const THEME_PINK = "#ff3bf0";
+/* @tweakable background base color */
+const THEME_BG = "#0a0c12";
+/* @tweakable panel base color */
+const THEME_PANEL = "#0f1424";
+
+function applyTheme() {
+  const r = document.documentElement.style;
+  r.setProperty("--bg", THEME_BG);
+  r.setProperty("--panel", THEME_PANEL);
+  r.setProperty("--accent", THEME_ACCENT);
+  r.setProperty("--accent-pink", THEME_PINK);
+}
 
 const els = {
   goal: document.getElementById("goal"),
@@ -387,9 +404,13 @@ els.goBtn.addEventListener("click", runWithModel);
 
 /* ...existing code... */
 window.addEventListener("DOMContentLoaded", () => {
+  applyTheme();
   loadFromUrl();
   if (!new URL(window.location.href).searchParams.get("s")) {
-    applyState({ agentic: defaults.agentic, reasoning: defaults.reasoning, verbosity: defaults.verbosity, include: { preamble:true, persistence:true, planning:true, instructionHierarchy:true, selfReflection:true } });
+    applyState({
+      agentic: "High", reasoning: "High", verbosity: "High",
+      include: { preamble:true, persistence:true, planning:true, instructionHierarchy:true, selfReflection:true, contextBudget:false, markdown:false, minimal:false, metaprompt:false }
+    });
   }
   render();
 });
