@@ -7,14 +7,6 @@ const DEFAULT_INCLUDE_CONTEXT_BUDGET = true;
 const DEFAULT_INCLUDE_MARKDOWN_POLICY = true;
 /* @tweakable include the <metaprompt> scaffold by default */
 const DEFAULT_INCLUDE_METAPROMPT = true;
-/* @tweakable include the <tool_preambles> scaffold by default */
-const DEFAULT_INCLUDE_PREAMBLE = true;
-/* @tweakable include the <planning_loop> scaffold by default */
-const DEFAULT_INCLUDE_PLANNING = true;
-/* @tweakable include the <instruction_hierarchy> scaffold by default */
-const DEFAULT_INCLUDE_INSTRUCTION_HIERARCHY = true;
-/* @tweakable include the <self_reflection> scaffold by default */
-const DEFAULT_INCLUDE_SELF_REFLECTION = true;
 /* @tweakable predefined constraint options shown in the dropdown */
 const CONSTRAINT_OPTIONS = ["Follow safety policies", "No PII or secrets", "Max 2 tool calls before acting", "Latency under 5s", "No external network calls", "Be deterministic when possible"];
 /* @tweakable predefined Do/Don’t items (each option is one bullet) */
@@ -41,16 +33,16 @@ const defaults = { agentic: "High", reasoning: "High", verbosity: "High" };
 /* @tweakable share link compression toggle (plain URIComponent vs base64) */
 const useBase64 = false;
 
-/* @tweakable label of the Go button */
-const goButtonLabel = "Go";
-/* @tweakable auto-switch to Response tab when model returns */
-const autoSwitchToResponse = true;
-/* @tweakable what Go/RN does: "template" to just refresh template, "model" to call LLM */
-const RUN_MODE = "model";
-/* @tweakable which tab to show after Go/RN when RUN_MODE is "template" */
+/* @tweakable Go button label in template-only mode */
+const goButtonLabel = "Refresh template";
+/* @tweakable auto-switch to Response tab (ignored in template mode) */
+const autoSwitchToResponse = false;
+/* @tweakable run mode: "template" to ensure no model calls */
+const RUN_MODE = "template";
+/* @tweakable which tab to show after refresh */
 const postRunTab = "system";
-/* @tweakable label of the RN button */
-const rnButtonLabel = "RN";
+/* @tweakable RN button label in template-only mode */
+const rnButtonLabel = "Refresh (RN)";
 
 /* @tweakable primary neon accent color */
 const THEME_ACCENT = "#00ffd5";
@@ -60,15 +52,6 @@ const THEME_PINK = "#ff3bf0";
 const THEME_BG = "#0a0c12";
 /* @tweakable panel base color */
 const THEME_PANEL = "#0f1424";
-
-/* @tweakable force the model to return a single composed prompt matching the template */
-const FORCE_TEMPLATE_OUTPUT = true;
-/* @tweakable additional output contract to enforce format of the remade prompt */
-const OUTPUT_CONTRACT_TEXT = `Respond with a single composed prompt ready to paste into a System+User template.
-Requirements:
-- Start with the final System blocks you choose (use the same XML-style tags as shown).
-- Then include a "User" section that distills the goal clearly.
-- No explanations, no extra commentary, no markdown fences.`;
 
 function applyTheme() {
   const r = document.documentElement.style;
@@ -279,13 +262,6 @@ agentic=${s.agentic.toLowerCase()} reasoning=${s.reasoning.toLowerCase()} verbos
 </meta>`
   );
 
-  if (FORCE_TEMPLATE_OUTPUT) {
-    blocks.push(
-`<output_contract>
-${OUTPUT_CONTRACT_TEXT}
-</output_contract>`);
-  }
-
   return blocks.join("\n\n");
 }
 
@@ -334,15 +310,15 @@ function applyState(s) {
   els.verbosity.value = s.verbosity || defaults.verbosity;
 
   const inc = s.include || {};
-  els.includePreamble.checked = inc.preamble ?? DEFAULT_INCLUDE_PREAMBLE;
+  els.includePreamble.checked = inc.preamble ?? true;
   els.includePersistence.checked = inc.persistence ?? DEFAULT_INCLUDE_PERSISTENCE;
   els.includeContextBudget.checked = inc.contextBudget ?? DEFAULT_INCLUDE_CONTEXT_BUDGET;
-  els.includePlanning.checked = inc.planning ?? DEFAULT_INCLUDE_PLANNING;
-  els.includeInstructionHierarchy.checked = inc.instructionHierarchy ?? DEFAULT_INCLUDE_INSTRUCTION_HIERARCHY;
+  els.includePlanning.checked = inc.planning ?? true;
+  els.includeInstructionHierarchy.checked = inc.instructionHierarchy ?? true;
   els.includeMarkdownPolicy.checked = inc.markdown ?? DEFAULT_INCLUDE_MARKDOWN_POLICY;
   els.includeMinimalReasoning.checked = inc.minimal ?? false;
   els.includeMetaprompt.checked = inc.metaprompt ?? DEFAULT_INCLUDE_METAPROMPT;
-  els.includeSelfReflection.checked = inc.selfReflection ?? DEFAULT_INCLUDE_SELF_REFLECTION;
+  els.includeSelfReflection.checked = inc.selfReflection ?? true;
 
   const selected = (s.tools || "").split(",").map(t=>t.trim()).filter(Boolean);
   Array.from(els.tools.options).forEach(opt => { opt.selected = selected.includes(opt.value); });
@@ -492,20 +468,11 @@ window.addEventListener("DOMContentLoaded", () => {
   if (!new URL(window.location.href).searchParams.get("s")) {
     applyState({
       agentic: "High", reasoning: "High", verbosity: "High",
-      include: {
-        preamble: DEFAULT_INCLUDE_PREAMBLE,
-        persistence: DEFAULT_INCLUDE_PERSISTENCE,
-        planning: DEFAULT_INCLUDE_PLANNING,
-        instructionHierarchy: DEFAULT_INCLUDE_INSTRUCTION_HIERARCHY,
-        selfReflection: DEFAULT_INCLUDE_SELF_REFLECTION,
-        contextBudget: DEFAULT_INCLUDE_CONTEXT_BUDGET,
-        markdown: DEFAULT_INCLUDE_MARKDOWN_POLICY,
-        minimal: false,
-        metaprompt: DEFAULT_INCLUDE_METAPROMPT,
-      },
+      include: { preamble:true, persistence:DEFAULT_INCLUDE_PERSISTENCE, planning:true, instructionHierarchy:true, selfReflection:true, contextBudget:DEFAULT_INCLUDE_CONTEXT_BUDGET, markdown:DEFAULT_INCLUDE_MARKDOWN_POLICY, minimal:false, metaprompt:DEFAULT_INCLUDE_METAPROMPT },
       custom: DEFAULT_CUSTOM_SECTIONS.join("\n")
     });
   }
   els.rnBtn.textContent = rnButtonLabel;
+  els.runStatus.textContent = "Template-only mode";
   render();
 });
