@@ -1,4 +1,7 @@
 /* ...existing code... */
+/* @tweakable list of available tool options for the dropdown */
+const TOOL_OPTIONS = ["search", "browse", "code_edit", "run_tests"];
+
 /* @tweakable default meta levels shown in the header */
 const defaults = { agentic: "High", reasoning: "High", verbosity: "High" };
 
@@ -62,7 +65,6 @@ const tabs = document.querySelectorAll(".tab");
 let currentTab = "system";
 let modelResponse = ""; // holds last model output
 
-/* ...existing code... */
 function state() {
   return {
     goal: els.goal.value.trim(),
@@ -80,7 +82,7 @@ function state() {
       metaprompt: els.includeMetaprompt.checked,
       selfReflection: els.includeSelfReflection.checked,
     },
-    tools: els.tools.value.trim(),
+    tools: Array.from(els.tools.selectedOptions).map(o=>o.value).join(", "),
     constraints: els.constraints.value.trim(),
     dosDonts: els.dosDonts.value.trim(),
     stop: els.stop.value.trim(),
@@ -88,7 +90,6 @@ function state() {
   };
 }
 
-/* ...existing code... */
 function buildSystemPrompt(s) {
   const blocks = [];
 
@@ -231,13 +232,11 @@ agentic=${s.agentic.toLowerCase()} reasoning=${s.reasoning.toLowerCase()} verbos
   return blocks.join("\n\n");
 }
 
-/* ...existing code... */
 function buildUserPrompt(s) {
   const goal = s.goal || "Build exactly what I described above.";
   return `Goal:\n${goal}\n`;
 }
 
-/* ...existing code... */
 function render() {
   const s = state();
 
@@ -250,7 +249,6 @@ function render() {
   updateUrl(s);
 }
 
-/* ...existing code... */
 function updateUrl(s) {
   try {
     const json = JSON.stringify(s);
@@ -289,14 +287,14 @@ function applyState(s) {
   els.includeMetaprompt.checked = inc.metaprompt ?? false;
   els.includeSelfReflection.checked = inc.selfReflection ?? true;
 
-  els.tools.value = s.tools || "";
+  const selected = (s.tools || "").split(",").map(t=>t.trim()).filter(Boolean);
+  Array.from(els.tools.options).forEach(opt => { opt.selected = selected.includes(opt.value); });
   els.constraints.value = s.constraints || "";
   els.dosDonts.value = s.dosDonts || "";
   els.stop.value = s.stop || "";
   els.customSections.value = s.custom || "";
 }
 
-/* ...existing code... */
 function copyToClipboard() {
   const text = els.output.textContent;
   navigator.clipboard.writeText(text).then(() => pulse(els.copyBtn));
@@ -351,7 +349,15 @@ function resetAll() {
   render();
 }
 
-/* ...existing code... */
+function populateTools() {
+  els.tools.innerHTML = "";
+  TOOL_OPTIONS.forEach(v => {
+    const o = document.createElement("option");
+    o.value = v; o.textContent = v;
+    els.tools.appendChild(o);
+  });
+}
+
 async function runWithModel() {
   const s = state();
   try {
@@ -378,7 +384,6 @@ async function runWithModel() {
   }
 }
 
-/* ...existing code... */
 [
   els.goal, els.agentic, els.reasoning, els.verbosity,
   els.includePreamble, els.includePersistence, els.includeContextBudget, els.includePlanning,
@@ -401,10 +406,11 @@ els.downloadBtn.addEventListener("click", downloadTxt);
 els.shareLinkBtn.addEventListener("click", shareLink);
 els.resetBtn.addEventListener("click", resetAll);
 els.goBtn.addEventListener("click", runWithModel);
+els.tools.addEventListener("change", render);
 
-/* ...existing code... */
 window.addEventListener("DOMContentLoaded", () => {
   applyTheme();
+  populateTools();
   loadFromUrl();
   if (!new URL(window.location.href).searchParams.get("s")) {
     applyState({
