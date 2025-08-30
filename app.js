@@ -5,6 +5,11 @@ const defaults = { agentic: "Medium", reasoning: "Medium", verbosity: "Medium" }
 /* @tweakable share link compression toggle (plain URIComponent vs base64) */
 const useBase64 = false;
 
+/* @tweakable label of the Go button */
+const goButtonLabel = "Go";
+/* @tweakable auto-switch to Response tab when model returns */
+const autoSwitchToResponse = true;
+
 const els = {
   goal: document.getElementById("goal"),
   agentic: document.getElementById("agentic"),
@@ -32,10 +37,13 @@ const els = {
   metaAgentic: document.getElementById("metaAgentic"),
   metaReasoning: document.getElementById("metaReasoning"),
   metaVerbosity: document.getElementById("metaVerbosity"),
+  runStatus: document.getElementById("runStatus"),
+  goBtn: document.getElementById("goBtn"),
 };
 
 const tabs = document.querySelectorAll(".tab");
 let currentTab = "system";
+let modelResponse = ""; // holds last model output
 
 /* ...existing code... */
 function state() {
@@ -81,7 +89,7 @@ function buildSystemPrompt(s) {
     blocks.push(
 `<tool_preambles>
 - Begin by rephrasing the user's goal concisely before calling tools.
-- Outline a short plan of steps you’ll follow.
+- Outline a short plan of steps you'll follow.
 - Narrate tool execution succinctly and mark progress clearly.
 - End with a brief summary of completed work.
 </tool_preambles>`
@@ -220,7 +228,7 @@ function render() {
   els.metaReasoning.textContent = `Reasoning: ${s.reasoning}`;
   els.metaVerbosity.textContent = `Verbosity: ${s.verbosity}`;
 
-  const content = currentTab === "system" ? buildSystemPrompt(s) : buildUserPrompt(s);
+  const content = currentTab === "system" ? buildSystemPrompt(s) : currentTab === "user" ? buildUserPrompt(s) : (modelResponse || "No response yet.");
   els.output.textContent = content;
   updateUrl(s);
 }
@@ -327,6 +335,33 @@ function resetAll() {
 }
 
 /* ...existing code... */
+async function runWithModel() {
+  const s = state();
+  try {
+    els.goBtn.disabled = true; els.goBtn.textContent = goButtonLabel + "…";
+    els.runStatus.textContent = "Running…";
+    const messages = [
+      { role: "system", content: buildSystemPrompt(s) },
+      { role: "user", content: buildUserPrompt(s) }
+    ];
+    const completion = await websim.chat.completions.create({ messages });
+    modelResponse = completion.content || "";
+    if (autoSwitchToResponse) {
+      document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
+      document.querySelector('.tab[data-tab="response"]').classList.add("active");
+      currentTab = "response";
+    }
+    render();
+  } catch (e) {
+    modelResponse = "Error: " + (e?.message || "failed to reach model");
+    render();
+  } finally {
+    els.goBtn.disabled = false; els.goBtn.textContent = goButtonLabel;
+    els.runStatus.textContent = "";
+  }
+}
+
+/* ...existing code... */
 [
   els.goal, els.agentic, els.reasoning, els.verbosity,
   els.includePreamble, els.includePersistence, els.includeContextBudget, els.includePlanning,
@@ -348,6 +383,7 @@ els.copyBtn.addEventListener("click", copyToClipboard);
 els.downloadBtn.addEventListener("click", downloadTxt);
 els.shareLinkBtn.addEventListener("click", shareLink);
 els.resetBtn.addEventListener("click", resetAll);
+els.goBtn.addEventListener("click", runWithModel);
 
 /* ...existing code... */
 window.addEventListener("DOMContentLoaded", () => {
@@ -357,5 +393,3 @@ window.addEventListener("DOMContentLoaded", () => {
   }
   render();
 });
-/* ...existing code... */
-
