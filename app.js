@@ -38,6 +38,9 @@ const goButtonLabel = "Go";
 /* @tweakable auto-switch to Response tab when model returns */
 const autoSwitchToResponse = true;
 
+/* @tweakable label of the RN button */
+const rnButtonLabel = "RN";
+
 /* @tweakable primary neon accent color */
 const THEME_ACCENT = "#00ffd5";
 /* @tweakable secondary neon accent color */
@@ -84,6 +87,7 @@ const els = {
   metaVerbosity: document.getElementById("metaVerbosity"),
   runStatus: document.getElementById("runStatus"),
   goBtn: document.getElementById("goBtn"),
+  rnBtn: document.getElementById("rnBtn"),
 };
 
 const tabs = document.querySelectorAll(".tab");
@@ -439,6 +443,7 @@ els.downloadBtn.addEventListener("click", downloadTxt);
 els.shareLinkBtn.addEventListener("click", shareLink);
 els.resetBtn.addEventListener("click", resetAll);
 els.goBtn.addEventListener("click", runWithModel);
+els.rnBtn.addEventListener("click", runWithModel);
 els.tools.addEventListener("change", render);
 
 window.addEventListener("DOMContentLoaded", () => {
@@ -456,5 +461,6 @@ window.addEventListener("DOMContentLoaded", () => {
       custom: DEFAULT_CUSTOM_SECTIONS.join("\n")
     });
   }
+  els.rnBtn.textContent = rnButtonLabel;
   render();
 });
