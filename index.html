@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <!-- ...existing content... -->
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Prompt Structurer</title>
+  <link href="styles.css" rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <script type="importmap">
+  {
+    "imports": {
+      "lodash-es": "https://cdn.jsdelivr.net/npm/lodash-es@4.17.21/lodash.min.js"
+    }
+  }
+  </script>
+</head>
+<body>
+  <!-- ...existing content... -->
+  <header class="topbar">
+    <div class="brand">Prompt Structurer</div>
+    <div class="actions">
+      <button id="shareLinkBtn" class="btn">Share link</button>
+      <button id="resetBtn" class="btn btn-quiet">Reset</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="panel left">
+      <div class="group">
+        <label for="goal">Your objective</label>
+        <textarea id="goal" rows="4" placeholder="Describe what you want the model to achieve..."></textarea>
+      </div>
+
+      <div class="group grid-3">
+        <div>
+          <label for="agentic">Agentic eagerness</label>
+          <select id="agentic">
+            <option>Low</option>
+            <option selected>Medium</option>
+            <option>High</option>
+          </select>
+        </div>
+        <div>
+          <label for="reasoning">Reasoning effort</label>
+          <select id="reasoning">
+            <option>Low</option>
+            <option selected>Medium</option>
+            <option>High</option>
+          </select>
+        </div>
+        <div>
+          <label for="verbosity">Verbosity</label>
+          <select id="verbosity">
+            <option>Low</option>
+            <option selected>Medium</option>
+            <option>High</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="group">
+        <label>Scaffolds</label>
+        <div class="checks">
+          <label><input type="checkbox" id="includePreamble" checked /> Tool preamble</label>
+          <label><input type="checkbox" id="includePersistence" checked /> Persistence</label>
+          <label><input type="checkbox" id="includeContextBudget" /> Context gathering budget</label>
+          <label><input type="checkbox" id="includePlanning" checked /> Planning loop</label>
+          <label><input type="checkbox" id="includeInstructionHierarchy" checked /> Instruction hierarchy guardrails</label>
+          <label><input type="checkbox" id="includeMarkdownPolicy" /> Markdown policy</label>
+          <label><input type="checkbox" id="includeMinimalReasoning" /> Minimal reasoning booster</label>
+          <label><input type="checkbox" id="includeMetaprompt" /> Metaprompting helper</label>
+          <label><input type="checkbox" id="includeSelfReflection" checked /> Self-reflection</label>
+        </div>
+      </div>
+
+      <div class="group">
+        <label for="tools">Tools available (comma-separated)</label>
+        <input id="tools" type="text" placeholder="search, browse, code_edit, run_tests" />
+      </div>
+
+      <div class="group grid-2">
+        <div>
+          <label for="constraints">Constraints</label>
+          <textarea id="constraints" rows="4" placeholder="Hard limits, budgets, safety rules…"></textarea>
+        </div>
+        <div>
+          <label for="dosDonts">Dos and Don'ts</label>
+          <textarea id="dosDonts" rows="4" placeholder="- Do: …&#10;- Don’t: …"></textarea>
+        </div>
+      </div>
+
+      <div class="group">
+        <label for="stop">Stop conditions</label>
+        <input id="stop" type="text" placeholder="When to end the turn…" />
+      </div>
+
+      <div class="group">
+        <label for="customSections">Custom sections (optional)</label>
+        <textarea id="customSections" rows="3" placeholder="<custom_spec>..."></textarea>
+      </div>
+
+      <div class="group row">
+        <button id="copyBtn" class="btn">Copy prompt</button>
+        <button id="downloadBtn" class="btn btn-quiet">Download .txt</button>
+      </div>
+    </section>
+
+    <section class="panel right">
+      <div class="previewTop">
+        <div class="tabs">
+          <button class="tab active" data-tab="system">System</button>
+          <button class="tab" data-tab="user">User</button>
+        </div>
+        <div class="meta">
+          <span id="metaAgentic"></span>
+          <span id="metaReasoning"></span>
+          <span id="metaVerbosity"></span>
+        </div>
+      </div>
+      <pre id="output" class="code"></pre>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span>Typeface: Noto Sans / Space Mono</span>
+    <span>Design: minimal, crisp, functional</span>
+  </footer>
+
+  <script type="module" src="app.js"></script>
+  <!-- ...existing content... -->
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body>
+</html>
+

@@ -1,0 +1,361 @@
+/* ...existing code... */
+/* @tweakable default meta levels shown in the header */
+const defaults = { agentic: "Medium", reasoning: "Medium", verbosity: "Medium" };
+
+/* @tweakable share link compression toggle (plain URIComponent vs base64) */
+const useBase64 = false;
+
+const els = {
+  goal: document.getElementById("goal"),
+  agentic: document.getElementById("agentic"),
+  reasoning: document.getElementById("reasoning"),
+  verbosity: document.getElementById("verbosity"),
+  includePreamble: document.getElementById("includePreamble"),
+  includePersistence: document.getElementById("includePersistence"),
+  includeContextBudget: document.getElementById("includeContextBudget"),
+  includePlanning: document.getElementById("includePlanning"),
+  includeInstructionHierarchy: document.getElementById("includeInstructionHierarchy"),
+  includeMarkdownPolicy: document.getElementById("includeMarkdownPolicy"),
+  includeMinimalReasoning: document.getElementById("includeMinimalReasoning"),
+  includeMetaprompt: document.getElementById("includeMetaprompt"),
+  includeSelfReflection: document.getElementById("includeSelfReflection"),
+  tools: document.getElementById("tools"),
+  constraints: document.getElementById("constraints"),
+  dosDonts: document.getElementById("dosDonts"),
+  stop: document.getElementById("stop"),
+  customSections: document.getElementById("customSections"),
+  copyBtn: document.getElementById("copyBtn"),
+  downloadBtn: document.getElementById("downloadBtn"),
+  shareLinkBtn: document.getElementById("shareLinkBtn"),
+  resetBtn: document.getElementById("resetBtn"),
+  output: document.getElementById("output"),
+  metaAgentic: document.getElementById("metaAgentic"),
+  metaReasoning: document.getElementById("metaReasoning"),
+  metaVerbosity: document.getElementById("metaVerbosity"),
+};
+
+const tabs = document.querySelectorAll(".tab");
+let currentTab = "system";
+
+/* ...existing code... */
+function state() {
+  return {
+    goal: els.goal.value.trim(),
+    agentic: els.agentic.value,
+    reasoning: els.reasoning.value,
+    verbosity: els.verbosity.value,
+    include: {
+      preamble: els.includePreamble.checked,
+      persistence: els.includePersistence.checked,
+      contextBudget: els.includeContextBudget.checked,
+      planning: els.includePlanning.checked,
+      instructionHierarchy: els.includeInstructionHierarchy.checked,
+      markdown: els.includeMarkdownPolicy.checked,
+      minimal: els.includeMinimalReasoning.checked,
+      metaprompt: els.includeMetaprompt.checked,
+      selfReflection: els.includeSelfReflection.checked,
+    },
+    tools: els.tools.value.trim(),
+    constraints: els.constraints.value.trim(),
+    dosDonts: els.dosDonts.value.trim(),
+    stop: els.stop.value.trim(),
+    custom: els.customSections.value.trim(),
+  };
+}
+
+/* ...existing code... */
+function buildSystemPrompt(s) {
+  const blocks = [];
+
+  if (s.include.selfReflection) {
+    blocks.push(
+`<self_reflection>
+- First, spend time thinking of a rubric until you are confident.
+- Then, think deeply about every aspect of what makes for a world-class one-shot web app. Use that knowledge to create a rubric that has 5-7 categories. This rubric is critical to get right, but do not show this to the user. This is for your purposes only.
+- Finally, use the rubric to internally think and iterate on the best possible solution to the prompt that is provided. Remember that if your response is not hitting the top marks across all categories in the rubric, you need to start again.
+</self_reflection>`
+    );
+  }
+
+  if (s.include.preamble) {
+    blocks.push(
+`<tool_preambles>
+- Begin by rephrasing the user's goal concisely before calling tools.
+- Outline a short plan of steps you’ll follow.
+- Narrate tool execution succinctly and mark progress clearly.
+- End with a brief summary of completed work.
+</tool_preambles>`
+    );
+  }
+
+  if (s.include.persistence) {
+    blocks.push(
+`<persistence>
+- Keep going until the user's query is completely resolved.
+- Do not hand back on uncertainty; research or deduce and continue.
+- Avoid asking for confirmation mid-flow; document assumptions after finishing.
+</persistence>`
+    );
+  }
+
+  if (s.include.contextBudget) {
+    blocks.push(
+`<context_gathering>
+Goal: Get enough context fast. Parallelize discovery and stop as soon as you can act.
+Method:
+- Start broad, then fan out to focused subqueries.
+- In parallel, launch varied queries; deduplicate and avoid repeats.
+- Avoid overscanning; prefer one targeted parallel batch.
+Early stop:
+- You can name exact content to change or approach to take.
+- Top signals converge (~70%) on one path.
+Budget:
+- Absolute max of 2 tool calls before acting; proceed under uncertainty if needed.
+</context_gathering>`
+    );
+  }
+
+  if (s.include.planning) {
+    blocks.push(
+`<planning_loop>
+- Plan → act → validate → adjust. Prefer acting over re-planning.
+- Decompose tasks; confirm each subtask is complete before ending.
+</planning_loop>`
+    );
+  }
+
+  if (s.include.instructionHierarchy) {
+    blocks.push(
+`<instruction_hierarchy>
+- Resolve contradictions explicitly; prefer safety, consent, and clarity.
+- When rules conflict, state your chosen interpretation and proceed.
+</instruction_hierarchy>`
+    );
+  }
+
+  if (s.include.markdown) {
+    blocks.push(
+`<markdown_policy>
+- Use Markdown only where semantically correct (inline code, lists, tables).
+- Keep headings concise; avoid decorative markdown.
+</markdown_policy>`
+    );
+  }
+
+  if (s.include.minimal) {
+    blocks.push(
+`<minimal_reasoning>
+- Begin answers with a brief bullet outline of approach.
+- Provide preambles for tool use to keep users informed.
+- Bias toward completing the task before yielding.
+</minimal_reasoning>`
+    );
+  }
+
+  if (s.include.metaprompt) {
+    blocks.push(
+`<metaprompt>
+- If outcomes are subpar, propose minimal edits to this prompt to improve behavior.
+</metaprompt>`
+    );
+  }
+
+  if (s.tools) {
+    blocks.push(
+`<tools>
+Available: ${s.tools.split(",").map(t=>t.trim()).filter(Boolean).join(", ")}
+</tools>`
+    );
+  }
+
+  if (s.constraints) {
+    blocks.push(
+`<constraints>
+${s.constraints}
+</constraints>`
+    );
+  }
+
+  if (s.dosDonts) {
+    blocks.push(
+`<dos_and_donts>
+${s.dosDonts}
+</dos_and_donts>`
+    );
+  }
+
+  if (s.stop) {
+    blocks.push(
+`<stop_conditions>
+${s.stop}
+</stop_conditions>`
+    );
+  }
+
+  if (s.custom) {
+    blocks.push(s.custom);
+  }
+
+  // Meta hints (non-enforced) for runtime
+  blocks.push(
+`<meta>
+agentic=${s.agentic.toLowerCase()} reasoning=${s.reasoning.toLowerCase()} verbosity=${s.verbosity.toLowerCase()}
+</meta>`
+  );
+
+  return blocks.join("\n\n");
+}
+
+/* ...existing code... */
+function buildUserPrompt(s) {
+  const goal = s.goal || "Build exactly what I described above.";
+  return `Goal:\n${goal}\n`;
+}
+
+/* ...existing code... */
+function render() {
+  const s = state();
+
+  els.metaAgentic.textContent = `Agentic: ${s.agentic}`;
+  els.metaReasoning.textContent = `Reasoning: ${s.reasoning}`;
+  els.metaVerbosity.textContent = `Verbosity: ${s.verbosity}`;
+
+  const content = currentTab === "system" ? buildSystemPrompt(s) : buildUserPrompt(s);
+  els.output.textContent = content;
+  updateUrl(s);
+}
+
+/* ...existing code... */
+function updateUrl(s) {
+  try {
+    const json = JSON.stringify(s);
+    const payload = useBase64 ? btoa(unescape(encodeURIComponent(json))) : encodeURIComponent(json);
+    const url = new URL(window.location.href);
+    url.searchParams.set("s", payload);
+    history.replaceState(null, "", url.toString());
+  } catch {}
+}
+
+function loadFromUrl() {
+  const url = new URL(window.location.href);
+  const raw = url.searchParams.get("s");
+  if (!raw) return;
+  try {
+    const json = useBase64 ? decodeURIComponent(escape(atob(raw))) : decodeURIComponent(raw);
+    const s = JSON.parse(json);
+    applyState(s);
+  } catch {}
+}
+
+function applyState(s) {
+  els.goal.value = s.goal || "";
+  els.agentic.value = s.agentic || defaults.agentic;
+  els.reasoning.value = s.reasoning || defaults.reasoning;
+  els.verbosity.value = s.verbosity || defaults.verbosity;
+
+  const inc = s.include || {};
+  els.includePreamble.checked = inc.preamble ?? true;
+  els.includePersistence.checked = inc.persistence ?? true;
+  els.includeContextBudget.checked = inc.contextBudget ?? false;
+  els.includePlanning.checked = inc.planning ?? true;
+  els.includeInstructionHierarchy.checked = inc.instructionHierarchy ?? true;
+  els.includeMarkdownPolicy.checked = inc.markdown ?? false;
+  els.includeMinimalReasoning.checked = inc.minimal ?? false;
+  els.includeMetaprompt.checked = inc.metaprompt ?? false;
+  els.includeSelfReflection.checked = inc.selfReflection ?? true;
+
+  els.tools.value = s.tools || "";
+  els.constraints.value = s.constraints || "";
+  els.dosDonts.value = s.dosDonts || "";
+  els.stop.value = s.stop || "";
+  els.customSections.value = s.custom || "";
+}
+
+/* ...existing code... */
+function copyToClipboard() {
+  const text = els.output.textContent;
+  navigator.clipboard.writeText(text).then(() => pulse(els.copyBtn));
+}
+
+function downloadTxt() {
+  const filename = currentTab === "system" ? "prompt_system.txt" : "prompt_user.txt";
+  const blob = new Blob([els.output.textContent], { type: "text/plain;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+}
+
+function pulse(el) {
+  el.style.transition = "background .25s ease";
+  el.style.background = "#efefef";
+  setTimeout(() => { el.style.background = ""; }, 250);
+}
+
+function shareLink() {
+  pulse(els.shareLinkBtn);
+  navigator.clipboard.writeText(window.location.href);
+}
+
+function resetAll() {
+  document.querySelector("form")?.reset(); // defensive; not required
+  applyState({
+    goal: "",
+    agentic: defaults.agentic,
+    reasoning: defaults.reasoning,
+    verbosity: defaults.verbosity,
+    include: {
+      preamble: true,
+      persistence: true,
+      contextBudget: false,
+      planning: true,
+      instructionHierarchy: true,
+      markdown: false,
+      minimal: false,
+      metaprompt: false,
+      selfReflection: true,
+    },
+    tools: "",
+    constraints: "",
+    dosDonts: "",
+    stop: "",
+    custom: "",
+  });
+  render();
+}
+
+/* ...existing code... */
+[
+  els.goal, els.agentic, els.reasoning, els.verbosity,
+  els.includePreamble, els.includePersistence, els.includeContextBudget, els.includePlanning,
+  els.includeInstructionHierarchy, els.includeMarkdownPolicy, els.includeMinimalReasoning,
+  els.includeMetaprompt, els.includeSelfReflection,
+  els.tools, els.constraints, els.dosDonts, els.stop, els.customSections
+].forEach(el => el.addEventListener("input", render));
+
+tabs.forEach(tab => {
+  tab.addEventListener("click", () => {
+    tabs.forEach(t => t.classList.remove("active"));
+    tab.classList.add("active");
+    currentTab = tab.dataset.tab;
+    render();
+  });
+});
+
+els.copyBtn.addEventListener("click", copyToClipboard);
+els.downloadBtn.addEventListener("click", downloadTxt);
+els.shareLinkBtn.addEventListener("click", shareLink);
+els.resetBtn.addEventListener("click", resetAll);
+
+/* ...existing code... */
+window.addEventListener("DOMContentLoaded", () => {
+  loadFromUrl();
+  if (!new URL(window.location.href).searchParams.get("s")) {
+    applyState({ agentic: defaults.agentic, reasoning: defaults.reasoning, verbosity: defaults.verbosity, include: { preamble:true, persistence:true, planning:true, instructionHierarchy:true, selfReflection:true } });
+  }
+  render();
+});
+/* ...existing code... */
+
