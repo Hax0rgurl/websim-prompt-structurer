@@ -1,4 +1,10 @@
 /* ...existing code... */
+/* @tweakable label for the AI tab */
+const AI_TAB_LABEL = "AI";
+/* @tweakable label for the User tab */
+const USER_TAB_LABEL = "User";
+/* @tweakable label for the Final tab */
+const FINAL_TAB_LABEL = "Final";
 /* @tweakable label for the Edited tab */
 const EDITED_TAB_LABEL = "Edited";
 /* @tweakable tone used for rewriting prompts */
@@ -102,7 +108,7 @@ const els = {
 };
 
 const tabs = document.querySelectorAll(".tab");
-let currentTab = "system";
+let currentTab = "ai";
 let modelResponse = ""; // holds last model output
 let editedPrompt = ""; // holds last edited/expanded user prompt
 
@@ -295,9 +301,8 @@ function render() {
   els.metaReasoning.textContent = `Reasoning: ${s.reasoning}`;
   els.metaVerbosity.textContent = `Verbosity: ${s.verbosity}`;
 
-  const content = currentTab === "system" ? buildSystemPrompt(s)
+  const content = currentTab === "ai" ? (editedPrompt || "Run Edit to generate a clarified prompt.")
     : currentTab === "user" ? buildUserPrompt(s)
-    : currentTab === "edited" ? (editedPrompt || "Run Edit to generate a clarified prompt.")
     : buildFinalPrompt(s);
   els.output.textContent = content;
   updateUrl(s);
@@ -357,11 +362,14 @@ function copyToClipboard() {
 }
 
 function downloadTxt() {
-  const filename = currentTab === "system" ? "prompt_system.txt" : "prompt_user.txt";
+  const name =
+    currentTab === "ai" ? "prompt_ai.txt" :
+    currentTab === "user" ? "prompt_user.txt" :
+    "prompt_final.txt";
   const blob = new Blob([els.output.textContent], { type: "text/plain;charset=utf-8" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = filename;
+  a.download = name;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
@@ -425,9 +433,9 @@ async function runWithModel() {
     els.goBtn.disabled = true; els.rnBtn.disabled = true;
     els.goBtn.textContent = goButtonLabel + "…"; els.runStatus.textContent = "Editing…";
     const sys = `You are a meta-prompt editor.
-- Correct grammar and ambiguity without changing intent.
+- Correct spelling/grammar and remove ambiguity without changing intent.
 - Expand terse requests into clear, actionable instructions for an LLM.
-- Keep it direct, remove fluff, preserve user constraints if any.
+- Preserve user constraints/dos/don'ts and stop conditions.
 - Tone: ${REWRITE_TONE}. Expansion: ${REWRITE_EXPANSION}.
 Return only the improved prompt text.`;
     const usr = [
@@ -495,8 +503,12 @@ window.addEventListener("DOMContentLoaded", () => {
     });
   }
   els.rnBtn.textContent = rnButtonLabel;
-  const editedTab = document.querySelector('.tab[data-tab="edited"]');
-  if (editedTab) editedTab.textContent = EDITED_TAB_LABEL;
+  const aiTab = document.querySelector('.tab[data-tab="ai"]');
+  const userTab = document.querySelector('.tab[data-tab="user"]');
+  const finalTab = document.querySelector('.tab[data-tab="final"]');
+  if (aiTab) aiTab.textContent = AI_TAB_LABEL;
+  if (userTab) userTab.textContent = USER_TAB_LABEL;
+  if (finalTab) finalTab.textContent = FINAL_TAB_LABEL;
   render();
 });
 
