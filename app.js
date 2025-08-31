@@ -1,4 +1,12 @@
 /* ...existing code... */
+/* @tweakable label for the Edited tab */
+const EDITED_TAB_LABEL = "Edited";
+/* @tweakable tone used for rewriting prompts */
+const REWRITE_TONE = "direct, professional";
+/* @tweakable how much to expand the user's prompt during rewrite */
+const REWRITE_EXPANSION = "moderate";
+/* @tweakable auto-run the editor when the goal input changes */
+const AUTO_EDIT_ON_INPUT = false;
 /* @tweakable include the <persistence> scaffold by default */
 const DEFAULT_INCLUDE_PERSISTENCE = true;
 /* @tweakable include the <context_gathering> scaffold by default */
@@ -477,7 +485,8 @@ window.addEventListener("DOMContentLoaded", () => {
     });
   }
   els.rnBtn.textContent = rnButtonLabel;
-  document.querySelector('.tab[data-tab="edited"]')!.textContent = EDITED_TAB_LABEL;
+  const editedTab = document.querySelector('.tab[data-tab="edited"]');
+  if (editedTab) editedTab.textContent = EDITED_TAB_LABEL;
   render();
 });
 
