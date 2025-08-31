@@ -57,6 +57,14 @@ const RUN_MODE = "model";
 const postRunTab = "final";
 /* @tweakable RN button label in template-only mode */
 const rnButtonLabel = "Edit (RN)";
+/* @tweakable final prompt section order: "system_first" | "user_first" */
+const FINAL_ORDER = "system_first";
+/* @tweakable include <system> and <user> headers in the final prompt */
+const FINAL_INCLUDE_HEADERS = true;
+/* @tweakable trim whitespace of sections before joining */
+const FINAL_TRIM = true;
+/* @tweakable delimiter between final prompt sections */
+const FINAL_DELIMITER = "\n\n";
 
 /* @tweakable primary neon accent color */
 const THEME_ACCENT = "#00ffd5";
