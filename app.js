@@ -48,7 +48,7 @@ const autoSwitchToResponse = false;
 /* @tweakable run mode: "template" to ensure no model calls */
 const RUN_MODE = "model";
 /* @tweakable which tab to show after refresh */
-const postRunTab = "edited";
+const postRunTab = "final";
 /* @tweakable RN button label in template-only mode */
 const rnButtonLabel = "Edit (RN)";
 
@@ -279,6 +279,15 @@ function buildUserPrompt(s) {
   return `Goal:\n${goal}\n`;
 }
 
+function buildFinalPrompt(s) {
+  const sys = buildSystemPrompt(s), usr = editedPrompt || buildUserPrompt(s);
+  const part = t => FINAL_TRIM ? t.trim() : t;
+  const header = (h,t)=> FINAL_INCLUDE_HEADERS?`<${h}>\n${t}\n</${h}>`:t;
+  return FINAL_ORDER==="user_first"
+    ? [header("user",part(usr)), header("system",part(sys))].join(FINAL_DELIMITER)
+    : [header("system",part(sys)), header("user",part(usr))].join(FINAL_DELIMITER);
+}
+
 function render() {
   const s = state();
 
@@ -288,7 +297,8 @@ function render() {
 
   const content = currentTab === "system" ? buildSystemPrompt(s)
     : currentTab === "user" ? buildUserPrompt(s)
-    : editedPrompt || "Run Edit to generate a clarified prompt.";
+    : currentTab === "edited" ? (editedPrompt || "Run Edit to generate a clarified prompt.")
+    : buildFinalPrompt(s);
   els.output.textContent = content;
   updateUrl(s);
 }
